@@ -1,0 +1,39 @@
+# ── Normalize line endings ──────────────────────────────────
+* text=auto
+
+# ── ST HAL / CMSIS (vendor code, not "your" code) ──────────
+Drivers/** linguist-vendored
+
+# ── Middleware (FreeRTOS etc.) ──────────────────────────────
+Middlewares/** linguist-vendored
+
+# ── CubeMX-generated files ─────────────────────────────────
+# These are overwritten by CubeMX; treat as generated
+startup_*.s          linguist-generated
+*.ld                 linguist-generated
+Core/Src/system_stm32*.c    linguist-generated
+Core/Inc/stm32*_hal_conf.h  linguist-generated
+Core/Src/syscalls.c  linguist-generated
+Core/Src/sysmem.c    linguist-generated
+*.ioc                linguist-generated
+
+# ── Build artifacts ────────────────────────────────────────
+*.elf                binary
+*.hex                binary
+*.bin                binary
+build/**             linguist-vendored
+
+# ── Binary files (diff/changelist inclusion control) ───────
+*.png                binary
+*.jpg                binary
+*.jpeg               binary
+*.gif                binary
+*.ico                binary
+*.pdf                binary
+*.zip                binary
+*.tar.gz             binary
+
+# ── Documentation text files ──────────────────────────────
+*.md                 text diff=markdown
+*.txt                text
+*.pdf                -text

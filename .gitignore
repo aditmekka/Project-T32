@@ -1,0 +1,35 @@
+# ── Operating system files ──────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# ── KiCad hardware ──────────────────────────────────────────
+
+# KiCad backup directories (auto-generated on each save)
+T32Solder_hardware/T32Solder_hardware-backups/
+
+# KiCad undo / history database
+T32Solder_hardware/.history/
+
+# KiCad project local file (regenerated on open — user paths)
+T32Solder_hardware/*.kicad_prl
+
+# KiCad cache files
+T32Solder_hardware/fp-info-cache
+
+# KiCad auto-save
+_autosave-*
+T32Solder_hardware/_autosave-*
+
+# ── Editor / IDE (personal configs, not project-wide) ──────
+.idea/
+*.code-workspace
+*.sublime-project
+*.sublime-workspace
+
+# ── Top-level build folders (if any) ────────────────────────
+build/
+out/

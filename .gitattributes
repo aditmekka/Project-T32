@@ -1,0 +1,38 @@
+# ── Normalize line endings ──────────────────────────────────
+* text=auto
+
+# ── KiCad binary / non-diffable files ──────────────────────
+*.kicad_pcb    text
+*.kicad_sch    text
+*.kicad_pro    text
+*.kicad_dru    text
+*.kicad_wks    text
+*.step         binary
+*.stp          binary
+*.wrl          binary
+*.png          binary
+*.jpg          binary
+*.jpeg         binary
+
+# ── Documentation ──────────────────────────────────────────
+*.md           text diff=markdown
+*.txt          text
+*.pdf          -text
+
+# ── Firmware: ST HAL / CMSIS (vendor code) ─────────────────
+T32Solder_firmware/Drivers/**        linguist-vendored
+T32Solder_firmware/Middlewares/**    linguist-vendored
+
+# ── Firmware: CubeMX-generated files ───────────────────────
+T32Solder_firmware/startup_*.s                  linguist-generated
+T32Solder_firmware/*.ld                         linguist-generated
+T32Solder_firmware/Core/Src/system_stm32*.c     linguist-generated
+T32Solder_firmware/Core/Inc/stm32*_hal_conf.h   linguist-generated
+T32Solder_firmware/Core/Src/syscalls.c          linguist-generated
+T32Solder_firmware/Core/Src/sysmem.c            linguist-generated
+T32Solder_firmware/*.ioc                        linguist-generated
+
+# ── Binary firmware artifacts ──────────────────────────────
+*.elf            binary
+*.hex            binary
+*.bin            binary
