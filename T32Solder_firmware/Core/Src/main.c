@@ -22,16 +22,35 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
+#include "u8g2.h"
+#include "u8g2_stm32_hal.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+typedef enum{
+    EV_ENC_NONE,
+    EV_ENC_ROTATED,
+    EV_ENC_PRESS,
+    EV_ENC_LONG_PRESS
+}EncoderEvent_t;
 
+typedef struct{
+    EncoderEvent_t event;
+    int8_t value;
+}EncoderEventMsg_t;
+
+typedef enum{
+    DISP_REFRESH
+}DisplayCmd_t;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define ENC_COUNTS_PER_DETENT 2
+
+volatile int16_t global_counter = 0;
 
 /* USER CODE END PD */
 
@@ -51,15 +70,34 @@ I2C_HandleTypeDef hi2c1;
 TIM_HandleTypeDef htim1;
 TIM_HandleTypeDef htim2;
 
-/* Definitions for defaultTask */
-osThreadId_t defaultTaskHandle;
-const osThreadAttr_t defaultTask_attributes = {
-  .name = "defaultTask",
+/* Definitions for controlTask */
+osThreadId_t controlTaskHandle;
+const osThreadAttr_t controlTask_attributes = {
+  .name = "controlTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityHigh,
+};
+/* Definitions for userInputTask */
+osThreadId_t userInputTaskHandle;
+const osThreadAttr_t userInputTask_attributes = {
+  .name = "userInputTask",
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
+/* Definitions for displayTask */
+osThreadId_t displayTaskHandle;
+const osThreadAttr_t displayTask_attributes = {
+  .name = "displayTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityLow,
+};
+/* Definitions for display_queue */
+osMessageQueueId_t display_queueHandle;
+const osMessageQueueAttr_t display_queue_attributes = {
+  .name = "display_queue"
+};
 /* USER CODE BEGIN PV */
-
+u8g2_t u8g2;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -71,9 +109,14 @@ static void MX_CRC_Init(void);
 static void MX_I2C1_Init(void);
 static void MX_TIM1_Init(void);
 static void MX_TIM2_Init(void);
-void StartDefaultTask(void *argument);
+void control_task(void *argument);
+void user_input_task(void *argument);
+void display_task(void *argument);
 
 /* USER CODE BEGIN PFP */
+/* MY FUNCTION PROTOTYPES */
+EncoderEventMsg_t encoder_poll(void);
+void display_init(void);
 
 /* USER CODE END PFP */
 
@@ -118,7 +161,9 @@ int main(void)
   MX_TIM1_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+    HAL_TIM_Encoder_Start(&htim2, TIM_CHANNEL_ALL);
 
+    display_init();
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -136,13 +181,23 @@ int main(void)
   /* start timers, add new ones, ... */
   /* USER CODE END RTOS_TIMERS */
 
+  /* Create the queue(s) */
+  /* creation of display_queue */
+  display_queueHandle = osMessageQueueNew (16, sizeof(uint16_t), &display_queue_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
-  /* creation of defaultTask */
-  defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+  /* creation of controlTask */
+  controlTaskHandle = osThreadNew(control_task, NULL, &controlTask_attributes);
+
+  /* creation of userInputTask */
+  userInputTaskHandle = osThreadNew(user_input_task, NULL, &userInputTask_attributes);
+
+  /* creation of displayTask */
+  displayTaskHandle = osThreadNew(display_task, NULL, &displayTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -453,7 +508,7 @@ static void MX_TIM2_Init(void)
   sConfig.IC1Polarity = TIM_ICPOLARITY_RISING;
   sConfig.IC1Selection = TIM_ICSELECTION_DIRECTTI;
   sConfig.IC1Prescaler = TIM_ICPSC_DIV1;
-  sConfig.IC1Filter = 0;
+  sConfig.IC1Filter = 4;
   sConfig.IC2Polarity = TIM_ICPOLARITY_RISING;
   sConfig.IC2Selection = TIM_ICSELECTION_DIRECTTI;
   sConfig.IC2Prescaler = TIM_ICPSC_DIV1;
@@ -535,25 +590,136 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+void u8g2_DrawInt(u8g2_t *u8g2, uint8_t x, uint8_t y, int num) {
+    char buffer[12];
+    sprintf(buffer, "%d", num);
+    u8g2_DrawStr(u8g2, x, y, buffer);
+}
+
+EncoderEventMsg_t encoder_poll(void){
+    EncoderEventMsg_t event_msg = {.event = EV_ENC_NONE, .value = 0};
+
+    static int16_t last_cnt = 0;
+    int16_t current_cnt = TIM2->CNT;
+    int16_t delta = current_cnt - last_cnt;
+
+    if(delta != 0){
+        int8_t detents = delta / ENC_COUNTS_PER_DETENT;
+        int16_t consumed = detents * ENC_COUNTS_PER_DETENT;
+
+        last_cnt += consumed;
+
+        if(detents != 0){
+            event_msg.event = EV_ENC_ROTATED;
+            event_msg.value = detents;
+        }
+    }
+
+    return event_msg;
+}
+
+void display_init(void){
+    u8g2_Setup_sh1106_i2c_128x64_noname_f(&u8g2, U8G2_R2, u8x8_byte_stm32_hw_i2c, u8x8_gpio_and_delay_stm32);
+    u8g2_SetI2CAddress(&u8g2, 0x3C);
+    u8g2_InitDisplay(&u8g2);
+    u8g2_SetPowerSave(&u8g2, 0);
+    u8g2_ClearBuffer(&u8g2);
+    u8g2_SendBuffer(&u8g2);
+}
 
 /* USER CODE END 4 */
 
-/* USER CODE BEGIN Header_StartDefaultTask */
+/* USER CODE BEGIN Header_control_task */
 /**
-  * @brief  Function implementing the defaultTask thread.
+  * @brief  Function implementing the controlTask thread.
   * @param  argument: Not used
   * @retval None
   */
-/* USER CODE END Header_StartDefaultTask */
-void StartDefaultTask(void *argument)
+/* USER CODE END Header_control_task */
+void control_task(void *argument)
 {
   /* USER CODE BEGIN 5 */
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+    osDelay(100);
   }
   /* USER CODE END 5 */
+}
+
+/* USER CODE BEGIN Header_user_input_task */
+/**
+* @brief Function implementing the userInputTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_user_input_task */
+void user_input_task(void *argument)
+{
+  /* USER CODE BEGIN user_input_task */
+    EncoderEventMsg_t encoder_event;
+    DisplayCmd_t display_cmd;
+
+  /* Infinite loop */
+    for(;;)
+    {   
+        encoder_event = encoder_poll();
+
+        switch(encoder_event.event){
+            case EV_ENC_ROTATED:
+                global_counter += encoder_event.value;
+                display_cmd = DISP_REFRESH;
+                osMessageQueuePut(display_queueHandle, &display_cmd, 0, 0);
+                break;
+            case EV_ENC_PRESS:
+                // Handle button press
+                break;
+            case EV_ENC_LONG_PRESS:
+                // Handle long button press
+                break;
+            default:
+                break;
+        }
+
+        osDelay(8); /*Sample at around 125Hz*/
+    } 
+  /* USER CODE END user_input_task */
+}
+
+/* USER CODE BEGIN Header_display_task */
+/**
+* @brief Function implementing the displayTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_display_task */
+void display_task(void *argument)
+{
+    /* USER CODE BEGIN display_task */
+
+    DisplayCmd_t display_cmd;
+
+    /* Infinite loop */
+    for(;;)
+    {   
+        osMessageQueueGet(display_queueHandle, &display_cmd, NULL, osWaitForever);
+        
+        u8g2_ClearBuffer(&u8g2);
+        u8g2_SetBitmapMode(&u8g2, 1);
+	    u8g2_SetFontMode(&u8g2, 1);
+
+        switch(display_cmd){
+            case DISP_REFRESH:
+                u8g2_SetFont(&u8g2, u8g2_font_ncenB08_tr);
+                u8g2_DrawInt(&u8g2, 0, 10, global_counter);
+                break;
+            default:
+                break;
+        }
+
+        u8g2_SendBuffer(&u8g2);
+    }
+    /* USER CODE END display_task */
 }
 
 /**
@@ -577,6 +743,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 
   /* USER CODE END Callback 1 */
 }
+
+
 
 /**
   * @brief  This function is executed in case of error occurrence.
