@@ -39,20 +39,17 @@ add_subdirectory(cmake/stm32cubemx)
 
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined library search paths
+    Drivers/ST7735
 )
-
-file(GLOB u8g2_sources Drivers/u8g2/csrc/*.c)
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    ${u8g2_sources}
-    Core/Src/u8g2_stm32_hal.c
+    Drivers/ST7735/st7735.c
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    Drivers/u8g2/csrc
+
 )
 
 # Add project symbols (macros)

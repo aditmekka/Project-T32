@@ -23,8 +23,6 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
-#include "u8g2.h"
-#include "u8g2_stm32_hal.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -67,6 +65,8 @@ CRC_HandleTypeDef hcrc;
 
 I2C_HandleTypeDef hi2c1;
 
+SPI_HandleTypeDef hspi2;
+
 TIM_HandleTypeDef htim1;
 TIM_HandleTypeDef htim2;
 
@@ -97,7 +97,7 @@ const osMessageQueueAttr_t display_queue_attributes = {
   .name = "display_queue"
 };
 /* USER CODE BEGIN PV */
-u8g2_t u8g2;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -109,6 +109,7 @@ static void MX_CRC_Init(void);
 static void MX_I2C1_Init(void);
 static void MX_TIM1_Init(void);
 static void MX_TIM2_Init(void);
+static void MX_SPI2_Init(void);
 void control_task(void *argument);
 void user_input_task(void *argument);
 void display_task(void *argument);
@@ -160,6 +161,7 @@ int main(void)
   MX_I2C1_Init();
   MX_TIM1_Init();
   MX_TIM2_Init();
+  MX_SPI2_Init();
   /* USER CODE BEGIN 2 */
     HAL_TIM_Encoder_Start(&htim2, TIM_CHANNEL_ALL);
 
@@ -403,6 +405,44 @@ static void MX_I2C1_Init(void)
 }
 
 /**
+  * @brief SPI2 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_SPI2_Init(void)
+{
+
+  /* USER CODE BEGIN SPI2_Init 0 */
+
+  /* USER CODE END SPI2_Init 0 */
+
+  /* USER CODE BEGIN SPI2_Init 1 */
+
+  /* USER CODE END SPI2_Init 1 */
+  /* SPI2 parameter configuration*/
+  hspi2.Instance = SPI2;
+  hspi2.Init.Mode = SPI_MODE_MASTER;
+  hspi2.Init.Direction = SPI_DIRECTION_2LINES;
+  hspi2.Init.DataSize = SPI_DATASIZE_8BIT;
+  hspi2.Init.CLKPolarity = SPI_POLARITY_LOW;
+  hspi2.Init.CLKPhase = SPI_PHASE_1EDGE;
+  hspi2.Init.NSS = SPI_NSS_SOFT;
+  hspi2.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_2;
+  hspi2.Init.FirstBit = SPI_FIRSTBIT_MSB;
+  hspi2.Init.TIMode = SPI_TIMODE_DISABLE;
+  hspi2.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
+  hspi2.Init.CRCPolynomial = 10;
+  if (HAL_SPI_Init(&hspi2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN SPI2_Init 2 */
+
+  /* USER CODE END SPI2_Init 2 */
+
+}
+
+/**
   * @brief TIM1 Initialization Function
   * @param None
   * @retval None
@@ -563,7 +603,17 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOB, SPI2_DC_Pin|SPI2_RST_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pins : SPI2_DC_Pin SPI2_RST_Pin */
+  GPIO_InitStruct.Pin = SPI2_DC_Pin|SPI2_RST_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pin : BUZZER_Pin */
   GPIO_InitStruct.Pin = BUZZER_Pin;
@@ -590,11 +640,6 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-void u8g2_DrawInt(u8g2_t *u8g2, uint8_t x, uint8_t y, int num) {
-    char buffer[12];
-    sprintf(buffer, "%d", num);
-    u8g2_DrawStr(u8g2, x, y, buffer);
-}
 
 EncoderEventMsg_t encoder_poll(void){
     EncoderEventMsg_t event_msg = {.event = EV_ENC_NONE, .value = 0};
@@ -619,12 +664,7 @@ EncoderEventMsg_t encoder_poll(void){
 }
 
 void display_init(void){
-    u8g2_Setup_sh1106_i2c_128x64_noname_f(&u8g2, U8G2_R2, u8x8_byte_stm32_hw_i2c, u8x8_gpio_and_delay_stm32);
-    u8g2_SetI2CAddress(&u8g2, 0x3C);
-    u8g2_InitDisplay(&u8g2);
-    u8g2_SetPowerSave(&u8g2, 0);
-    u8g2_ClearBuffer(&u8g2);
-    u8g2_SendBuffer(&u8g2);
+    //init
 }
 
 /* USER CODE END 4 */
@@ -695,31 +735,14 @@ void user_input_task(void *argument)
 /* USER CODE END Header_display_task */
 void display_task(void *argument)
 {
-    /* USER CODE BEGIN display_task */
-
-    DisplayCmd_t display_cmd;
+  /* USER CODE BEGIN display_task */
 
     /* Infinite loop */
     for(;;)
     {   
-        osMessageQueueGet(display_queueHandle, &display_cmd, NULL, osWaitForever);
-        
-        u8g2_ClearBuffer(&u8g2);
-        u8g2_SetBitmapMode(&u8g2, 1);
-	    u8g2_SetFontMode(&u8g2, 1);
-
-        switch(display_cmd){
-            case DISP_REFRESH:
-                u8g2_SetFont(&u8g2, u8g2_font_ncenB08_tr);
-                u8g2_DrawInt(&u8g2, 0, 10, global_counter);
-                break;
-            default:
-                break;
-        }
-
-        u8g2_SendBuffer(&u8g2);
+        //tbd
     }
-    /* USER CODE END display_task */
+  /* USER CODE END display_task */
 }
 
 /**
@@ -743,8 +766,6 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 
   /* USER CODE END Callback 1 */
 }
-
-
 
 /**
   * @brief  This function is executed in case of error occurrence.

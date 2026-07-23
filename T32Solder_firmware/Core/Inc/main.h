@@ -65,6 +65,10 @@ void Error_Handler(void);
 #define I_HEATER_GPIO_Port GPIOA
 #define TEMP_HEATER_Pin GPIO_PIN_2
 #define TEMP_HEATER_GPIO_Port GPIOA
+#define SPI2_DC_Pin GPIO_PIN_12
+#define SPI2_DC_GPIO_Port GPIOB
+#define SPI2_RST_Pin GPIO_PIN_14
+#define SPI2_RST_GPIO_Port GPIOB
 #define PWM_OUT_Pin GPIO_PIN_8
 #define PWM_OUT_GPIO_Port GPIOA
 #define BUZZER_Pin GPIO_PIN_11
