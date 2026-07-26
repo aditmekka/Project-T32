@@ -39,7 +39,7 @@ static inline void LCD_CS_1(void){ HAL_GPIO_WritePin(SPI2_CS_GPIO_Port, SPI2_CS_
 
 static const uint8_t
   init_cmds[] = {             // Init for 7735R, part 1 (red or green tab)
-    15,                       // 15 commands in list:
+    21,                       // 21 commands in list:
     ST7735_SWRESET,   DELAY,  //  1: Software reset, 0 args, w/delay
       150,                    //     150 ms delay
     ST7735_SLPOUT ,   DELAY,  //  2: Out of sleep mode, 0 args, w/delay
@@ -169,19 +169,19 @@ void lcd_set_rotation(uint8_t rotation){
 
     switch(rotation){
         case 0:
-            lcd_write_small_data(ST7735_MADCTL_MX | ST7735_MADCTL_MY | ST7735_MADCTL_RGB);
+            lcd_write_small_data(ST7735_MADCTL_MX | ST7735_MADCTL_MY | ST7735_MADCTL_BGR);
             break;
         case 1:
-            lcd_write_small_data(ST7735_MADCTL_MY | ST7735_MADCTL_MV | ST7735_MADCTL_RGB);
+            lcd_write_small_data(ST7735_MADCTL_MY | ST7735_MADCTL_MV | ST7735_MADCTL_BGR);
             break;
         case 2:
-            lcd_write_small_data(ST7735_MADCTL_RGB);
+            lcd_write_small_data(ST7735_MADCTL_BGR);
             break;
         case 3:
-            lcd_write_small_data(ST7735_MADCTL_MX | ST7735_MADCTL_MV | ST7735_MADCTL_RGB);
+            lcd_write_small_data(ST7735_MADCTL_MX | ST7735_MADCTL_MV | ST7735_MADCTL_BGR);
             break;
         default:
-            lcd_write_small_data(ST7735_MADCTL_MX | ST7735_MADCTL_MY | ST7735_MADCTL_RGB);
+            lcd_write_small_data(ST7735_MADCTL_MX | ST7735_MADCTL_MY | ST7735_MADCTL_BGR);
             break;
     }
 }
@@ -268,4 +268,3 @@ void lcd_fill_rectangle(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t
 void lcd_fill_screen(uint16_t color){
     lcd_fill_rectangle(0, 0, ST7735_WIDTH, ST7735_HEIGHT, color);
 }
-

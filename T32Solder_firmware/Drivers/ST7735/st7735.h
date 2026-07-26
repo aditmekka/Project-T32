@@ -28,17 +28,6 @@
 
 #include "main.h"
 
-#define ST7735_WIDTH  128
-#define ST7735_HEIGHT 128
-#define ST7735_XSTART 2
-#define ST7735_YSTART 3
-#define ST7735_ROTATION (ST7735_MADCTL_MX | ST7735_MADCTL_MY | ST7735_MADCTL_BGR)
-
-//#define USE_CS
-
-#define ST7735_SPI_PORT hspi2
-extern SPI_HandleTypeDef ST7735_SPI_PORT;
-
 /**
  * Memory Data Access Control Register (0x36H)
  * MAP:     D7  D6  D5  D4  D3  D2  D1  D0
@@ -53,6 +42,17 @@ extern SPI_HandleTypeDef ST7735_SPI_PORT;
 #define ST7735_MADCTL_RGB  0x00
 #define ST7735_MADCTL_BGR  0x08
 #define ST7735_MADCTL_MH   0x04
+
+#define ST7735_WIDTH  128
+#define ST7735_HEIGHT 128
+#define ST7735_XSTART 2
+#define ST7735_YSTART 3
+#define ST7735_ROTATION (ST7735_MADCTL_MX | ST7735_MADCTL_MY | ST7735_MADCTL_BGR)
+
+//#define USE_CS
+
+#define ST7735_SPI_PORT hspi2
+extern SPI_HandleTypeDef ST7735_SPI_PORT;
 
 #define ST7735_NOP     0x00
 #define ST7735_SWRESET 0x01
@@ -117,7 +117,7 @@ void lcd_init(void);
 void lcd_set_rotation(uint8_t rotation);
 void lcd_set_address_window(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 void lcd_draw_pixel(uint16_t x, uint16_t y, uint16_t color);
-void lcd_fill_area(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t color);
+void lcd_fill_rectangle(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);
 void lcd_fill_screen(uint16_t color);
 
 #endif
