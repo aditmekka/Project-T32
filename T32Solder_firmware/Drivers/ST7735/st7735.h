@@ -112,12 +112,22 @@ extern SPI_HandleTypeDef ST7735_SPI_PORT;
 #define COLOR_MAGENTA 0xF81F
 #define COLOR_ORANGE  0xFC00
 
+#define ABS(x) ((x) > 0 ? (x) : -(x))
+
 /* Public API */
 void lcd_init(void);
 void lcd_set_rotation(uint8_t rotation);
 void lcd_set_address_window(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 void lcd_draw_pixel(uint16_t x, uint16_t y, uint16_t color);
+
+void lcd_draw_line(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t color);
+void lcd_draw_rectangle(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t color);
 void lcd_fill_rectangle(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);
 void lcd_fill_screen(uint16_t color);
+
+void lcd_draw_circle(uint16_t x0, uint16_t y0, uint8_t r, uint16_t color);
+void lcd_draw_filled_circle(int16_t x0, int16_t y0, int16_t r, uint16_t color);
+void lcd_draw_triangle(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t x3, uint16_t y3, uint16_t color);
+void lcd_draw_filled_triangle(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t x3, uint16_t y3, uint16_t color);
 
 #endif

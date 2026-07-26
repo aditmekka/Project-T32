@@ -666,7 +666,12 @@ EncoderEventMsg_t encoder_poll(void){
 
 void display_init(void){
     lcd_init();
-    lcd_fill_screen(COLOR_BLUE);
+    lcd_fill_screen(COLOR_ORANGE);
+    lcd_draw_pixel(10, 10, COLOR_BLACK);
+    HAL_Delay(2000);
+    lcd_draw_line(15, 15, 15, 100, COLOR_BLACK);
+    lcd_draw_line(15, 15, 100, 100, COLOR_BLACK);
+    lcd_draw_filled_circle(64, 64, 10, COLOR_WHITE);
 }
 
 /* USER CODE END 4 */
